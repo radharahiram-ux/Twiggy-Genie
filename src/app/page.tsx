@@ -27,8 +27,14 @@ export default async function HomePage() {
           {user ? (
             <>
               <Link
-                href="/profile"
+                href="/chat"
                 className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700"
+              >
+                Open Genie Chat
+              </Link>
+              <Link
+                href="/profile"
+                className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50"
               >
                 Manage Profile
               </Link>

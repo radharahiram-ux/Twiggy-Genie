@@ -41,6 +41,9 @@ export default async function RootLayout({
               </Link>
               {user ? (
                 <>
+                  <Link href="/chat" className="text-orange-600 hover:text-orange-700">
+                    Genie Chat
+                  </Link>
                   <Link href="/profile" className="hover:text-orange-600">
                     Profile ({user.city})
                   </Link>
