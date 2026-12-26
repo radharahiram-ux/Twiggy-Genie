@@ -12,6 +12,7 @@
     "db:seed": "tsx src/db/seed.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@neondatabase/serverless": "^0.10.4",
     "drizzle-orm": "^0.38.4",
     "lucide-react": "^0.475.0",
