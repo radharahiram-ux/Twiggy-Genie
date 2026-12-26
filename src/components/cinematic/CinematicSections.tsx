@@ -443,20 +443,97 @@ export function JourneySection() {
 }
 
 /* =========================================================
-   SECTION 5: DEVELOPER POWER (/mcp + 8 typed tools)
+   SECTION 5: DEVELOPER POWER (Interactive MCP Tool Pipeline)
    ========================================================= */
-const MCP_TOOLS = [
-  "list_restaurants",
-  "get_menu",
-  "search_safe_dishes",
-  "get_cart",
-  "add_to_cart",
-  "remove_from_cart",
-  "preview_order",
-  "place_order",
+interface McpToolCardInfo {
+  name: string;
+  category: "Read" | "Cart" | "Order";
+  title: string;
+  requestSummary: string;
+  checks: string[];
+  outcome: string;
+  requiresConfirm?: boolean;
+}
+
+const MCP_TOOLS: McpToolCardInfo[] = [
+  {
+    name: "list_restaurants",
+    category: "Read",
+    title: "Discover open kitchens",
+    requestSummary: "Find open restaurants delivering to your saved city.",
+    checks: ["City geo-filter", "Live opening hours"],
+    outcome: "18 open kitchens matched nearby",
+  },
+  {
+    name: "get_menu",
+    category: "Read",
+    title: "Inspect kitchen menu",
+    requestSummary: "Fetch dishes with verified allergen & diet tags.",
+    checks: ["Diet tags verified", "Allergen matrix attached"],
+    outcome: "24 dishes loaded with safety badges",
+  },
+  {
+    name: "search_safe_dishes",
+    category: "Read",
+    title: "Search safe cravings",
+    requestSummary: 'Query "creamy paneer" under ₹450 for your profile.',
+    checks: ["Diet rule enforced", "Blocked allergens removed", "Budget ceiling applied"],
+    outcome: "2 verified-safe dishes returned",
+  },
+  {
+    name: "get_cart",
+    category: "Cart",
+    title: "Read live cart",
+    requestSummary: "Inspect current items, quantities, and ₹ subtotal.",
+    checks: ["Scoped to Bearer token owner", "Re-validated prices"],
+    outcome: "1 item · ₹380 subtotal",
+  },
+  {
+    name: "add_to_cart",
+    category: "Cart",
+    title: "Add verified dish",
+    requestSummary: "Add Saffron Malai Paneer Bowl (qty 1) to cart.",
+    checks: ["Allergen blocklist passed", "Kitchen open verified"],
+    outcome: "Added safely · Budget at 42%",
+  },
+  {
+    name: "remove_from_cart",
+    category: "Cart",
+    title: "Remove dish",
+    requestSummary: "Drop an item or decrement quantity cleanly.",
+    checks: ["Cart ownership verified", "Subtotal recalculated"],
+    outcome: "Cart updated · 0 items left",
+  },
+  {
+    name: "preview_order",
+    category: "Order",
+    title: "Generate flat ₹ quote",
+    requestSummary: "Build itemised bill with GST, ETA & 5-min expiry token.",
+    checks: ["Prices locked", "High-value > ₹2,000 check"],
+    outcome: "Quote ready · Expires in 05:00",
+  },
+  {
+    name: "place_order",
+    category: "Order",
+    title: "Place order (gated)",
+    requestSummary: "Submit the confirmed order using a one-time token.",
+    checks: ["Single-use token check", "Human tap required"],
+    outcome: "Blocked unless user explicitly taps Confirm",
+    requiresConfirm: true,
+  },
 ];
 
 export function DeveloperPowerSection() {
+  const [activeToolName, setActiveToolName] = useState("search_safe_dishes");
+  const activeTool =
+    MCP_TOOLS.find((t) => t.name === activeToolName) ?? MCP_TOOLS[2];
+
+  const categoryStyles: Record<McpToolCardInfo["category"], string> = {
+    Read: "bg-[#2A1638] text-[#E4C8FA] border-[#5E347D]",
+    Cart: "bg-[#33220B] text-[#FFC66D] border-[#7A4F10]",
+    Order: "bg-[#122E22] text-[#6FE0A9] border-[#246346]",
+  };
+
   return (
     <section
       id="developers"
@@ -471,57 +548,129 @@ export function DeveloperPowerSection() {
             Built MCP-native from day one.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-[#DECDE8]">
-            Connect any AI client to the stateless Streamable HTTP endpoint at{" "}
+            Connect any AI client to{" "}
             <code className="rounded-lg bg-[#FFF6E9]/10 px-2 py-0.5 font-mono text-sm text-[#FFC864]">
               /mcp
             </code>{" "}
-            using scoped Bearer tokens. Every one of the 8 typed tools runs
-            through the exact same server guardrails.
+            with scoped Bearer tokens. Tap any of the 8 typed tools to see how
+            server guardrails inspect every call before returning a result.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {MCP_TOOLS.map((tool) => (
-              <span
-                key={tool}
-                className="rounded-xl border border-[#FFF6E9]/15 bg-[#241333]/80 px-3 py-1.5 font-mono text-xs font-semibold text-[#FFE19C]"
-              >
-                {tool}
-              </span>
-            ))}
+
+          <div
+            role="tablist"
+            aria-label="MCP tool inspector"
+            className="mt-6 flex flex-wrap gap-2"
+          >
+            {MCP_TOOLS.map((tool) => {
+              const isSelected = tool.name === activeTool.name;
+              return (
+                <button
+                  key={tool.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveToolName(tool.name)}
+                  className={`min-h-[40px] rounded-xl border px-3 font-mono text-xs font-semibold transition-all duration-150 ${
+                    isSelected
+                      ? "border-[#FF9F1C] bg-[#FF9F1C] text-[#240C33] shadow-[0_8px_20px_-6px_rgba(255,159,28,0.6)]"
+                      : "border-[#FFF6E9]/15 bg-[#241333]/80 text-[#FFE19C] hover:border-[#FF9F1C]/50"
+                  }`}
+                >
+                  {tool.name}
+                </button>
+              );
+            })}
           </div>
         </div>
 
+        {/* Visual Interactive Pipeline Card */}
         <div className="lg:col-span-7">
-          <TiltGlassCard className="overflow-hidden border-[#FFF6E9]/20 bg-[#0F0718]/95">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
-              <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#DECDE8]">
-                <Terminal className="h-4 w-4 text-[#FF9F1C]" aria-hidden="true" />
-                <span>POST /mcp · Bearer tg_live_••••</span>
+          <TiltGlassCard className="p-6 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FF9F1C]/15 text-[#FF9F1C]">
+                  <Terminal className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-mono text-sm font-extrabold text-[#FFF6E9]">
+                    {activeTool.name}
+                  </p>
+                  <p className="text-xs text-[#DECDE8]">{activeTool.title}</p>
+                </div>
               </div>
-              <span className="rounded-full bg-[#122E22] px-2.5 py-0.5 text-[10px] font-bold text-[#6FE0A9]">
-                200 OK
+              <span
+                className={`rounded-full border px-3 py-1 text-[11px] font-bold ${categoryStyles[activeTool.category]}`}
+              >
+                {activeTool.category} tool
               </span>
             </div>
-            <pre className="overflow-x-auto p-5 font-mono text-xs leading-6 text-[#EDE0F5] sm:text-[13px]">
-{`curl -X POST https://twiggy-genie.local/mcp \\
-  -H "Authorization: Bearer tg_live_8a9f••••3c21" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "jsonrpc": "2.0",
-    "method": "tools/call",
-    "params": {
-      "name": "search_safe_dishes",
-      "arguments": { "query": "creamy paneer", "maxPrice": 450 }
-    },
-    "id": 1
-  }'`}
-            </pre>
-            <div className="flex items-center justify-between border-t border-white/10 bg-[#1B0D29]/80 px-5 py-3 text-xs text-[#DECDE8]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#6FE0A9]">
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                One-time token hash · Zero replay
-              </span>
-              <span className="font-mono text-[#FFC864]">8 typed tools</span>
-            </div>
+
+            <motion.div
+              key={activeTool.name}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22 }}
+              className="mt-5 grid gap-4 sm:grid-cols-3"
+            >
+              {/* Step 1: Client Ask */}
+              <div className="rounded-2xl border border-white/10 bg-[#140A1E]/85 p-4">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#B9A3C8]">
+                  1 · AI Client
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-[#FFF6E9]">
+                  {activeTool.requestSummary}
+                </p>
+                <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-[#FFC864]">
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  Bearer token
+                </span>
+              </div>
+
+              {/* Step 2: Server Guardrails */}
+              <div className="rounded-2xl border border-[#FF9F1C]/35 bg-[#2A1638]/75 p-4">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#FFC864]">
+                  2 · Server Checks
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {activeTool.checks.map((chk) => (
+                    <li
+                      key={chk}
+                      className="flex items-start gap-1.5 text-xs text-[#FFF6E9]"
+                    >
+                      <ShieldCheck
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#6FE0A9]"
+                        aria-hidden="true"
+                      />
+                      <span>{chk}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Step 3: Outcome */}
+              <div
+                className={`rounded-2xl border p-4 ${
+                  activeTool.requiresConfirm
+                    ? "border-[#7A4F10] bg-[#33220B]/85"
+                    : "border-[#246346] bg-[#122E22]/85"
+                }`}
+              >
+                <p
+                  className={`text-[11px] font-extrabold uppercase tracking-wider ${
+                    activeTool.requiresConfirm ? "text-[#FFC66D]" : "text-[#6FE0A9]"
+                  }`}
+                >
+                  3 · Safe Result
+                </p>
+                <p className="mt-2 text-xs font-bold leading-relaxed text-[#FFF6E9]">
+                  {activeTool.outcome}
+                </p>
+                <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-[#DECDE8]">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#6FE0A9]" aria-hidden="true" />
+                  One-time hash verified
+                </span>
+              </div>
+            </motion.div>
           </TiltGlassCard>
         </div>
       </div>
