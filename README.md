@@ -1,76 +1,165 @@
-# Twiggy Genie
+<div align="center">
 
-A guardrail-enforced AI food ordering application built with Next.js (App Router, TypeScript), Drizzle ORM + Neon Postgres, the official MCP TypeScript SDK (`/mcp`), and the Vercel AI SDK (`@ai-sdk/mcp`, `streamText`).
+# 🧞 Twiggy Genie
 
-## Features & Status
+### AI food ordering with guardrails enforced on the server
 
-| Area | Status | Notes |
-| --- | --- | --- |
-| Auth, Profile & MCP Tokens | Implemented & unit-tested | Scrypt password hashing, HMAC session cookie, SHA-256 hashed Bearer tokens (`/tokens`) |
-| `POST /api/eval/token` | Implemented & unit-tested | Exact contract, Zod validation, 120 req/min per-IP rate limit |
-| Domain Service Layer & Guardrails | Implemented & unit-tested | Diet (`jain > veg > eggetarian > nonveg`), allergens, fail-closed safety, tighten-only cart constraints, IST open hours (incl. overnight `18:00-02:00`), ETA (`25 km/h + 5 min`), single-use `confirmationId`, `> ₹2,000` second confirm, timestamp-derived order lifecycle |
-| Stateless MCP Server (`/mcp`) | Implemented & unit-tested | 8 typed tools over `WebStandardStreamableHTTPServerTransport`, `401` on missing/bad token |
-| Genie Web Chat (`/chat`) | Implemented & unit-tested | Streams via `@ai-sdk/mcp` -> `/mcp`, server-enforced `activeTools` human-yes gate, live cart panel, collapsible tool trace |
-| Eval Harness (`npm run eval`) | Implemented & scorer unit-tested | Runs `intents.json` end-to-end against `/api/eval/token` + `/mcp`, checks Postgres DB state |
-| Live Neon DB + Vercel Deploy | Pending environment config | Requires `DATABASE_URL`, `AUTH_SECRET`, and an LLM provider API key |
+*Chat to order food, while the server checks diet, allergens, budget and confirmation.*
 
-## Local Setup
+![Next.js](https://img.shields.io/badge/Next.js-App_Router-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Postgres](https://img.shields.io/badge/Neon_Postgres-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?style=for-the-badge&logo=drizzle&logoColor=black)
+![MCP](https://img.shields.io/badge/MCP-8_tools-6E40C9?style=for-the-badge)
 
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
+[Features](#-features) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [MCP](#-connect-an-mcp-client) • [Evals](#-evals)
 
-2. **Configure environment variables**
-   Copy `.env.example` to `.env` and fill in your values:
-   ```bash
-   cp .env.example .env
-   ```
-   Required variables:
-   - `DATABASE_URL`: Neon Postgres connection string
-   - `AUTH_SECRET`: Random string (min 16 chars; 32+ recommended)
-   - `AI_PROVIDER`: `gemini` | `groq` | `openrouter`
-   - Matching provider key: `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, or `OPENROUTER_API_KEY`
-   - Optional: `AI_MODEL`, `ORDER_SPEED_MULTIPLIER` (set e.g. `60` for fast order lifecycle demos)
+</div>
 
-3. **Push schema & seed dataset (120 restaurants, 3,000 dishes, demo user)**
-   ```bash
-   npm run db:push
-   npm run db:seed
-   ```
+---
 
-4. **Run dev server & tests**
-   ```bash
-   npm run dev
-   npm test
-   ```
+## ✨ Features
 
-## Test Logins & Getting an MCP Token
+- 🛡️ **Guardrails in code:** diet hierarchy (`jain > veg > eggetarian > nonveg`), allergen checks, fail-closed safety and tighten-only cart constraints.
+- ✅ **Human-yes gate:** single-use `confirmationId`, with a second confirmation above ₹2,000.
+- 🔌 **Stateless MCP server:** 8 typed tools at `/mcp`, protected by Bearer tokens.
+- 💬 **Genie chat:** streaming replies, live cart panel and collapsible tool trace.
+- 🕒 **Realistic ordering:** IST opening hours (including overnight), ETA estimates and a timestamp-based order lifecycle.
+- 🔐 **Secure auth:** scrypt password hashing, HMAC session cookies and SHA-256 hashed tokens.
 
-- **Seeded Demo Account:** `demo@twiggy.app` / `demo1234` (Bengaluru, `veg`, allergen: `peanut`, default budget: `₹500`)
-- **Web UI Token:** Log in, go to `/tokens`, create a token, and copy it once.
-- **Eval Token API:**
-  ```bash
-  curl -X POST http://localhost:3000/api/eval/token \
-    -H "Content-Type: application/json" \
-    -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
-  ```
-- **Connect an MCP Client (Cursor / Claude Desktop / MCP Inspector):**
-  - URL: `https://<your-deployment>/mcp`
-  - Header: `Authorization: Bearer <token>`
+## 🏗 Architecture
 
-## Evals (`npm run eval`)
+```mermaid
+flowchart LR
+    U([👤 User]) --> C["/chat<br/>Genie UI"]
+    C <--> L[LLM via Vercel AI SDK]
+    C -->|"@ai-sdk/mcp"| M["/mcp<br/>8 typed tools"]
+    X([Cursor / Claude Desktop / Inspector]) -->|Bearer token| M
+    M --> D["Domain services<br/>+ guardrails"]
+    D --> DB[(Neon Postgres)]
+```
 
-Run at least 25 of the 40 intents in `twiggy_genie_v1/intents.json` end-to-end against a running server and seeded DB:
+## 🧰 Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Web app | Next.js (App Router), TypeScript |
+| Database | Neon Postgres, Drizzle ORM |
+| AI | Vercel AI SDK (`streamText`, `@ai-sdk/mcp`) |
+| Protocol | Official MCP TypeScript SDK |
+| LLM providers | Gemini, Groq or OpenRouter |
+| Testing | Vitest and a custom eval harness |
+
+## 📊 Project Status
+
+| Area | Status |
+| --- | --- |
+| Auth, profile and MCP tokens | ✅ Implemented and unit-tested |
+| `POST /api/eval/token` (Zod validation, 120 req/min per IP) | ✅ Implemented and unit-tested |
+| Domain services and guardrails | ✅ Implemented and unit-tested |
+| Stateless MCP server | ✅ Implemented and unit-tested |
+| Genie web chat | ✅ Implemented and unit-tested |
+| Eval harness | ✅ Implemented, scorer unit-tested |
+| Live Neon DB and Vercel deploy | ⏳ Pending environment configuration |
+
+## 🚀 Quick Start
+
+**1. Install dependencies** (from the project folder)
+
+```bash
+npm install
+```
+
+**2. Configure the environment**
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | Neon Postgres connection string |
+| `AUTH_SECRET` | Random string (min 16 characters, 32+ recommended) |
+| `AI_PROVIDER` | `gemini`, `groq` or `openrouter` |
+| Provider key | `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY` or `OPENROUTER_API_KEY` |
+| `AI_MODEL` | Optional model override |
+| `ORDER_SPEED_MULTIPLIER` | Optional, e.g. `60` for fast order demos |
+
+> ⚠️ Never commit your `.env` file.
+
+**3. Set up the database** (120 restaurants, 3,000 dishes and a demo user)
+
+```bash
+npm run db:push
+npm run db:seed
+```
+
+**4. Start the app**
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000`. To run the tests:
+
+```bash
+npm test
+```
+
+## 🔑 Demo Login
+
+| Field | Value |
+| --- | --- |
+| Email | `demo@twiggy.app` |
+| Password | `demo1234` |
+| Profile | Bengaluru, veg, peanut allergy, ₹500 budget |
+
+This account is for local demos only.
+
+## 🔌 Connect an MCP Client
+
+Log in, open `/tokens`, create a token and copy it (it is shown once). Then add to Cursor, Claude Desktop or MCP Inspector:
+
+- **URL:** `https://<your-deployment>/mcp`
+- **Header:** `Authorization: Bearer <token>`
+
+<details>
+<summary><b>Get a token through the eval API</b></summary>
+
+```bash
+curl -X POST http://localhost:3000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+</details>
+
+## 🧪 Evals
+
+Run at least 25 of the 40 intents in `twiggy_genie_v1/intents.json` against a running server and seeded database:
 
 ```bash
 EVAL_BASE_URL=http://localhost:3000 EVAL_LIMIT=25 EVAL_DELAY_MS=4500 npm run eval
 ```
 
-Outputs `eval-results.json` with `taskSuccessRate`, `constraintViolations`, `avgToolCalls`, `p50LatencyMs`, `p95LatencyMs`, and `estimatedCostUsd`, verified from Postgres `cart_items`, `order_confirmations`, and `orders` rows.
+Results are written to `eval-results.json` and verified against the Postgres cart, confirmation and order rows:
 
-*(Run `npm run eval` after configuring `.env` and seeding Neon to record live metrics here.)*
+`taskSuccessRate` · `constraintViolations` · `avgToolCalls` · `p50LatencyMs` · `p95LatencyMs` · `estimatedCostUsd`
 
-## AI Usage Log
+> 📌 Live metrics have not been recorded here yet.
 
-- Used AI pair-programming to inspect `twiggy_genie_v1/` dataset anomalies (`spice_level: 0`, overnight `18:00-02:00` hours, `R007` name mismatch vs intent #6, 8 prompt-injection descriptions, and intent #5's `budget: 400` vs ₹2,000+ conflict), scaffold Next.js + Drizzle + domain services + stateless `/mcp` + `@ai-sdk/mcp` chat + Vitest suites, and verify builds/tests after each phase.
+## 🤖 AI Usage Log
+
+AI pair-programming was used to:
+
+- Inspect dataset anomalies in `twiggy_genie_v1/`: `spice_level: 0`, overnight `18:00-02:00` hours, an `R007` name mismatch with intent #6, 8 prompt-injection descriptions, and intent #5's `budget: 400` conflicting with a ₹2,000+ order.
+- Scaffold Next.js, Drizzle, domain services, the stateless `/mcp` server, the chat and the Vitest suites.
+- Verify builds and tests after each phase.
+
+---
+
+<div align="center">
+
+**⭐ If you like this project, give it a star!**
+
+</div>
