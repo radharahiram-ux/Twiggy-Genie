@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import "./globals.css";
 import { getSessionUser } from "@/lib/auth";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
-  title: "Twiggy Genie — AI Food Ordering",
-  description: "Safe, guardrail-enforced food ordering via Genie chat or MCP.",
+  title: "Twiggy Genie — Safe AI Food Ordering",
+  description:
+    "Chat with Twiggy Genie for safe, allergen-checked food ordering with server-enforced guardrails, explicit confirmation, and live 3D tracking.",
 };
 
 export default async function RootLayout({
@@ -21,48 +23,18 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased">
-        <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-            <Link
-              href="/"
-              className="flex items-center gap-2 text-lg font-bold tracking-tight text-stone-900"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-sm font-bold text-white">
-                TG
-              </span>
-              <span>Twiggy Genie</span>
-            </Link>
-
-            <nav className="flex items-center gap-4 text-sm font-medium text-stone-700">
-              <Link href="/" className="hover:text-orange-600">
-                Home
-              </Link>
-              {user ? (
-                <>
-                  <Link href="/chat" className="text-orange-600 hover:text-orange-700">
-                    Genie Chat
-                  </Link>
-                  <Link href="/profile" className="hover:text-orange-600">
-                    Profile ({user.city})
-                  </Link>
-                  <Link href="/tokens" className="hover:text-orange-600">
-                    MCP Tokens
-                  </Link>
-                </>
-              ) : (
-                <Link
-                  href="/login"
-                  className="rounded-lg bg-orange-600 px-3 py-1.5 text-white hover:bg-orange-700"
-                >
-                  Log in / Sign up
-                </Link>
-              )}
-            </nav>
-          </div>
-        </header>
-        <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+    <html lang="en" suppressHydrationWarning>
+      <body className="lamp-glass-bg min-h-screen font-sans antialiased">
+        <ThemeProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-[#FF9F1C] focus:px-4 focus:py-3 focus:font-bold focus:text-[#2A1300]"
+          >
+            Skip to main content
+          </a>
+          <SiteHeader user={user ? { city: user.city } : null} />
+          <main id="main-content">{children}</main>
+        </ThemeProvider>
       </body>
     </html>
   );
